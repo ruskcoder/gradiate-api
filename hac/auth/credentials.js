@@ -16,7 +16,7 @@ import { AuthenticationError, ValidationError, APIError } from '../../core/error
 import { createSessionValidator, streamOrThrow, assertSafeHttpUrl } from '../../core/platform.js';
 import { debugLog } from '../../core/debug.js';
 import { HAC_ENDPOINTS, ERROR_MESSAGES, LOGGED_OUT_MARKERS } from '../config/constants.js';
-import { scanInputValue } from '../data/fastScan.js';
+import { scanFormFields } from '../data/fastScan.js';
 
 // HAC needs a custom link normalizer (drop a trailing /HomeAccess), so it does
 // not use core's defaultFormatLink.
@@ -70,9 +70,39 @@ function getProductionCredentials() {
   return { username: env.USERNAME, password: env.PASSWORD };
 }
 
+const LOGIN_FORM_ACTION = /Account\/LogOn/i;
+
+/** scanFormFields' DOM fallback: the named, submittable fields of the LogOn form. */
+function domFormFields($) {
+  let form = $('form').filter((_, el) => LOGIN_FORM_ACTION.test($(el).attr('action') || '')).first();
+  if (!form.length) form = $('form').first();
+  const fields = [];
+  form.find('input[name], select[name]').each((_, el) => {
+    const $el = $(el);
+    const name = $el.attr('name');
+    if (el.tagName === 'select') {
+      const option = $el.find('option[selected]').first().length ? $el.find('option[selected]').first() : $el.find('option').first();
+      if (option.length) fields.push([name, option.attr('value') ?? option.text()]);
+      return;
+    }
+    const type = ($el.attr('type') || 'text').toLowerCase();
+    if (['submit', 'button', 'image', 'reset', 'file'].includes(type)) return;
+    if ((type === 'checkbox' || type === 'radio') && $el.attr('checked') === undefined) return;
+    fields.push([name, $el.attr('value') ?? (type === 'checkbox' || type === 'radio' ? 'on' : '')]);
+  });
+  return fields;
+}
+
+// The LogOn form's fields as Katy ISD's portal rendered them (Dec 2026). Only
+// a fallback: credentialsAuth posts back whatever the live form contains, so a
+// field HAC adds later is sent without a code change. Missing `Type` and
+// `LocalLogin` made HAC answer every *correct* password with a 500.
 function createLoginData(username = '', password = '', token = '') {
   return {
     '__RequestVerificationToken': token,
+    'Type': 'Normal',
+    'LocalLogin': 'False',
+    'SiteCode': '',
     'SCKTY00328510CustomEnabled': true,
     'SCKTY00436568CustomEnabled': true,
     'Database': 10,
@@ -131,16 +161,24 @@ async function credentialsAuth(session, loginData, progressTracker) {
   }
 
   const loginUrl = `${link}${HAC_ENDPOINTS.LOGIN}`;
-  const hacLoginData = createLoginData(username, password);
 
   try {
     const { data: loginPage } = await session.get(loginUrl);
-    // Only a district pick needs a DOM; the token is read straight off the markup.
-    const $ = district || typeof loginPage !== 'string' ? cheerio.load(loginPage) : null;
-    const token = $
-      ? $("input[name='__RequestVerificationToken']").val()
-      : scanInputValue(loginPage, '__RequestVerificationToken');
-    hacLoginData['__RequestVerificationToken'] = token;
+    // Post back the live form's own fields (hidden ones included), as a browser
+    // would, over the hard-coded defaults. The fast scanner covers the usual page;
+    // a district pick, a form with a <select>, or a non-string body needs a DOM.
+    const scanned = !district && typeof loginPage === 'string'
+      ? scanFormFields(loginPage, LOGIN_FORM_ACTION)
+      : null;
+    const $ = scanned ? null : cheerio.load(loginPage);
+    const pageFields = scanned || domFormFields($);
+    const hacLoginData = {
+      ...createLoginData(),
+      ...Object.fromEntries(pageFields),
+      'LogOnDetails.UserName': username,
+      'LogOnDetails.Password': password,
+    };
+    const token = hacLoginData['__RequestVerificationToken'];
     session.setVerificationToken(token);
 
     if (district && $('select').html()) {

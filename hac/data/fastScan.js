@@ -513,4 +513,32 @@ function scanInputValue(html, name) {
   return inputValue(html, hiddenRanges(html), name);
 }
 
-export { scanViewState, scanTermInfo, scanClasses, scanInputValue, scanSpanTexts, scanSpanClassText, hiddenRanges, takeFallbackReason };
+const FORM_RE = tagRegex('form');
+const UNSENT_INPUT_TYPES = new Set(['submit', 'button', 'image', 'reset', 'file']);
+
+/**
+ * The fields a browser would submit from the first <form> whose action matches
+ * `actionPattern`, as [name, value] pairs in page order: every named <input>
+ * except buttons/files and unchecked checkboxes/radios. Returns null when there
+ * is no such form, or when it holds a <select> (whose selected option this
+ * reader does not parse), so the caller can fall back.
+ */
+function scanFormFields(html, actionPattern) {
+  const ranges = hiddenRanges(html);
+  const form = startTags(html, FORM_RE, ranges).find((t) => actionPattern.test(t.attrs.action || ''));
+  if (!form) return null;
+  const close = html.slice(form.end).search(/<\/form\s*>/i);
+  const end = close === -1 ? html.length : form.end + close;
+  if (startTags(html, SELECT_RE, ranges, form.end, end).some((t) => t.attrs.name)) return null;
+
+  const fields = [];
+  for (const { attrs } of startTags(html, INPUT_RE, ranges, form.end, end)) {
+    const type = (attrs.type || 'text').toLowerCase();
+    if (!attrs.name || UNSENT_INPUT_TYPES.has(type)) continue;
+    if ((type === 'checkbox' || type === 'radio') && !('checked' in attrs)) continue;
+    fields.push([attrs.name, attrs.value ?? (type === 'checkbox' || type === 'radio' ? 'on' : '')]);
+  }
+  return fields;
+}
+
+export { scanViewState, scanTermInfo, scanClasses, scanInputValue, scanFormFields, scanSpanTexts, scanSpanClassText, hiddenRanges, takeFallbackReason };
