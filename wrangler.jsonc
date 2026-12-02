@@ -51,7 +51,7 @@
   // Secrets (set with `npx wrangler secret put NAME`, or in .dev.vars locally):
   //   SUPABASE_URL, SUPABASE_KEY, VAPID_PRIVATE_KEY, FIREBASE_PUBLIC_KEY,
   //   FIREBASE_PRIVATE_KEY, PUSH_TRIGGER_SECRET, TESTUSER, TESTPSSWD, USERNAME,
-  //   PASSWORD, MYNAME, BLOCKED_USERS (optional), DEBUG_REQUESTS (optional)
+  //   PASSWORD, MYNAME, DEBUG_REQUESTS (optional)
 
   // Logs, plus traces: each request's portal calls as timed spans in the
   // dashboard (Observability → Traces), for finding the slow hop.

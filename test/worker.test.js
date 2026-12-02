@@ -61,14 +61,6 @@ test('rate limited requests get a 429', async () => {
   assert.equal(res.status, 429);
 });
 
-test('referral lookup reads BLOCKED_USERS', async () => {
-  const env = { BLOCKED_USERS: 'Alice, bob' };
-  const res = await call('/referral?username=ALICE', {}, env);
-  assert.deepEqual(await res.json(), { blocked: true });
-  const twice = await call('/referral?username=a&username=b', {}, env);
-  assert.equal(twice.status, 400);
-});
-
 test('push trigger requires the shared secret', async () => {
   const res = await call('/push/trigger', { method: 'POST' }, { PUSH_TRIGGER_SECRET: 's3cret' });
   assert.equal(res.status, 401);

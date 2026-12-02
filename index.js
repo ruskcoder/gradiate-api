@@ -31,7 +31,7 @@ addDemoRoutes(router);
 
 // Routes behind the tighter limit: unauthenticated writes and lookups
 // (subscription spam, username enumeration, push broadcasts).
-const STRICT_ROUTES = new Set(['/referral', '/subscribe', '/push/trigger']);
+const STRICT_ROUTES = new Set(['/subscribe', '/push/trigger']);
 
 const TOO_MANY = { success: false, message: 'Too many requests, please slow down.' };
 
@@ -49,25 +49,6 @@ async function rateLimited(limiter, ip) {
     return false;
   }
 }
-
-// Kept at its original path so existing web/mobile builds don't 404, but the
-// referral programme is gone: this now only answers "is this user blocked?".
-// That check reads BLOCKED_USERS, never the database, so it no longer 500s for a
-// username that has never signed in.
-router.get('/referral', (req) => {
-  let { username } = req.query;
-  // `?username=a&username=b` parses to an array; reject anything non-string.
-  if (!username || typeof username !== 'string') {
-    return json(400, { error: 'username is required' });
-  }
-  username = username.toLowerCase();
-
-  const blockedList = (env.BLOCKED_USERS || '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return json(200, { blocked: blockedList.includes(username) });
-});
 
 router.get('/vapid-public-key', (req) => {
   const publicKey = webPushService.getVapidPublicKey(req.query.platform);
