@@ -20,6 +20,7 @@ import hac from './hac/index.js';
 import skywardLegacy from './skyward-legacy/index.js';
 import powerschool from './powerschool/index.js';
 import { addDemoRoutes } from './demo/index.js';
+import { parseFeedback, submitFeedback } from './feedback.js';
 
 // Every platform is a registry object; core turns it into routes under its
 // declared mount. Add a platform by importing it and pushing it here.
@@ -31,7 +32,7 @@ addDemoRoutes(router);
 
 // Routes behind the tighter limit: unauthenticated writes and lookups
 // (subscription spam, username enumeration, push broadcasts).
-const STRICT_ROUTES = new Set(['/subscribe', '/push/trigger']);
+const STRICT_ROUTES = new Set(['/subscribe', '/push/trigger', '/feedback']);
 
 const TOO_MANY = { success: false, message: 'Too many requests, please slow down.' };
 
@@ -120,6 +121,20 @@ router.post('/subscribe', async (req) => {
   } catch (error) {
     console.error('Failed to save subscription:', error);
     return json(500, { message: 'Failed to save subscription' });
+  }
+});
+
+// In-app feedback popup: a half-star rating (0.5–5) and optional feature
+// requests, appended to the feedback Google Sheet. See feedback.js.
+router.post('/feedback', async (req) => {
+  const feedback = parseFeedback(req.body);
+  try {
+    await submitFeedback(feedback);
+    return json(201, { success: true });
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    console.error('Feedback submit failed:', error);
+    return json(502, { success: false, message: 'Could not save feedback. Please try again.' });
   }
 });
 

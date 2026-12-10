@@ -51,7 +51,8 @@
   // Secrets (set with `npx wrangler secret put NAME`, or in .dev.vars locally):
   //   SUPABASE_URL, SUPABASE_KEY, VAPID_PRIVATE_KEY, FIREBASE_PUBLIC_KEY,
   //   FIREBASE_PRIVATE_KEY, PUSH_TRIGGER_SECRET, TESTUSER, TESTPSSWD, USERNAME,
-  //   PASSWORD, MYNAME, DEBUG_REQUESTS (optional)
+  //   PASSWORD, MYNAME, DEBUG_REQUESTS (optional),
+  //   FEEDBACK_SHEET_URL, FEEDBACK_SHEET_SECRET (feedback popup → Google Sheet)
 
   // Workers Logs and traces are off: they were hitting the plan's event limit.
   // Errors still show live in `npx wrangler tail` (nothing is stored).

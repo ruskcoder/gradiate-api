@@ -12,3 +12,6 @@ USERNAME=
 PASSWORD=
 MYNAME=
 DEBUG_REQUESTS=
+# Feedback popup → Google Sheet (see apps-script/feedback-sheet.gs)
+FEEDBACK_SHEET_URL=
+FEEDBACK_SHEET_SECRET=
