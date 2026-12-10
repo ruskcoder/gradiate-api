@@ -122,7 +122,6 @@ function track(req, defaultMessage, work) {
       else progressTracker.error(500, defaultMessage);
     }
     progressTracker.finish();
-    req.timing?.log(how === 'deadline' ? 'deadline' : progressTracker.outcome);
   });
 
   // Work cut off by the deadline may still be mid portal call; let it settle.

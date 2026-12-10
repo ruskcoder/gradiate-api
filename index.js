@@ -116,7 +116,6 @@ router.post('/subscribe', async (req) => {
       return json(400, { message: 'payload is required' });
     }
     await webPushService.addSubscription(payload, platform);
-    console.log('New device subscribed:', platform);
     return json(201, { message: 'Subscription received successfully.' });
   } catch (error) {
     console.error('Failed to save subscription:', error);
@@ -224,7 +223,6 @@ export default {
     bindEnv(workerEnv);
     ctx.waitUntil(
       broadcast()
-        .then((result) => console.log('Scheduled push:', JSON.stringify(result)))
         .catch((error) => console.error('Scheduled push failed:', error))
     );
   },

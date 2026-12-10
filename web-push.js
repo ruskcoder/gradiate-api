@@ -295,7 +295,6 @@ async function sendWebPush(webSubs, budget, prune) {
 async function sendPushToAllDevices({ budget: total } = {}) {
   const budget = createBudget(total ?? (Number(env.PUSH_SUBREQUEST_BUDGET) || 45));
   const subscriptions = await getSubscriptions(budget);
-  console.log('Sending push to', subscriptions.length, 'subscriptions');
 
   const prune = [];
   const expoSubs = subscriptions.filter(

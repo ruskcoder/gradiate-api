@@ -86,9 +86,6 @@ test('non-streaming errors become JSON with the status', async () => {
 
 test('a request still waiting on the portal at the deadline ends with a clear error', async () => {
   const realFetch = globalThis.fetch;
-  const realLog = console.log;
-  const lines = [];
-  console.log = (line) => lines.push(String(line));
   globalThis.fetch = (url, init) => new Promise((resolve, reject) => {
     init.signal?.addEventListener('abort', () => reject(init.signal.reason));
   });
@@ -107,14 +104,8 @@ test('a request still waiting on the portal at the deadline ends with a clear er
       status: 504,
       message: "Your school's portal is taking too long to respond. Please try again in a minute.",
     });
-
-    const summary = lines.map((l) => { try { return JSON.parse(l); } catch { return null; } }).find((l) => l?.timing);
-    assert.equal(summary.timing, '/hac/classes');
-    assert.equal(summary.outcome, 'deadline');
-    assert.equal(summary.authMs, null);
   } finally {
     globalThis.fetch = realFetch;
-    console.log = realLog;
     await new Promise((resolve) => setTimeout(resolve, 200)); // let the abandoned portal call time out
   }
 });

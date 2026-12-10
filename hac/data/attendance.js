@@ -115,16 +115,19 @@ async function navigateToMonth(session, link, targetMonthCode, initialCheerio) {
   return $;
 }
 
+/** "#rrggbb" (lowercase) from an inline style's background(-color), or ''. */
+function colorFromStyle(style) {
+  const m = /background(?:-color)?\s*:\s*([^;]+)/i.exec(style || '');
+  return m ? m[1].trim().toLowerCase() : '';
+}
+
 function extractAttendanceData($) {
   const events = {};
   const colorKey = {};
 
   $('.sg-clearfix div').each(function () {
-    const styleAttr = $(this).children().eq(0).attr('style');
-    if (styleAttr) {
-      const color = styleAttr.substring(18).split(';')[0].toLowerCase();
-      colorKey[$(this).children().eq(1).text().trim()] = color;
-    }
+    const color = colorFromStyle($(this).children().eq(0).attr('style'));
+    if (color) colorKey[$(this).children().eq(1).text().trim()] = color;
   });
 
   const monthDisplay = $('#plnMain_cldAttendance > tbody > tr:nth-child(1) > td > table > tbody > tr > td:nth-child(2)').text().trim();
@@ -137,24 +140,29 @@ function extractAttendanceData($) {
     const month = new Date(dateParts[1] + ' 1, 2000').getMonth() + 1;
     const formattedDate = `${month}/${dateParts[0]}/${dateParts[2].slice(-2)}`;
 
-    if ($(this).attr('title')) {
-      const lines = $(this).attr('title').split('\n').map((l) => l.trim()).filter((l) => l);
-      const eventMap = {};
-      for (let i = 0; i < lines.length; i += 2) {
-        const period = lines[i];
-        const eventName = lines[i + 1];
-        if (eventName) {
-          (eventMap[eventName] = eventMap[eventName] || []).push(period);
-        }
-      }
-      events[formattedDate] = Object.entries(eventMap).map(([eventName, periods]) => ({
+    const cellColor = colorFromStyle($(this).attr('style'));
+    const title = $(this).attr('title');
+    // HAC separates tooltip lines with \r (&#13;), \n, or both; splitting on \n
+    // alone left absence days as one unparseable line and they vanished.
+    const lines = title ? title.split(/\r\n|\r|\n/).map((l) => l.trim()).filter((l) => l) : [];
+    const eventMap = {};
+    // Lines come as "<period>", "<event>" pairs; a lone trailing line is an
+    // event with no period listed.
+    for (let i = 0; i < lines.length; i += 2) {
+      const [period, eventName] = lines[i + 1] ? [lines[i], lines[i + 1]] : [null, lines[i]];
+      eventMap[eventName] = eventMap[eventName] || [];
+      if (period) eventMap[eventName].push(period);
+    }
+    const entries = Object.entries(eventMap);
+    if (entries.length) {
+      events[formattedDate] = entries.map(([eventName, periods]) => ({
         event: eventName,
         periods,
         classes: [],
-        color: colorKey[eventName] || '',
+        color: colorKey[eventName] || cellColor,
       }));
-    } else if ($(this).attr('style')) {
-      const color = $(this).attr('style').substring(17).split(';')[0].toLowerCase();
+    } else if (cellColor) {
+      const color = cellColor;
       if (color === '#cccccc') {
         events[formattedDate] = [{ event: 'School Closed', periods: [], classes: [], color }];
       } else {

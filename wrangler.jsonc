@@ -53,11 +53,12 @@
   //   FIREBASE_PRIVATE_KEY, PUSH_TRIGGER_SECRET, TESTUSER, TESTPSSWD, USERNAME,
   //   PASSWORD, MYNAME, DEBUG_REQUESTS (optional)
 
-  // Logs, plus traces: each request's portal calls as timed spans in the
-  // dashboard (Observability → Traces), for finding the slow hop.
+  // Workers Logs and traces are off: they were hitting the plan's event limit.
+  // Errors still show live in `npx wrangler tail` (nothing is stored).
   "observability": {
-    "enabled": true,
-    "traces": { "enabled": true }
+    "enabled": false,
+    "logs": { "enabled": false },
+    "traces": { "enabled": false }
   },
 
   // Same port the Node server used, so the web/mobile/splash local configs keep working.
