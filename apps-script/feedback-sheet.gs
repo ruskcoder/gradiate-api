@@ -18,6 +18,10 @@
  * Rows go to the first sheet tab: Username | Name | Rating | Request | Phone.
  */
 
+// The "Gradiate Responses" sheet. Opened by ID so this works whether the script
+// is bound to the sheet or is a standalone project.
+var SHEET_ID = '1lb-7pt1sdtHIc45pENEKcrw46typwOqXYGajGHGXsLw';
+
 function doPost(e) {
   try {
     var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
@@ -27,7 +31,7 @@ function doPost(e) {
     var lock = LockService.getScriptLock();
     lock.waitLock(10000);
     try {
-      var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+      var sheet = SpreadsheetApp.openById(SHEET_ID).getSheets()[0];
       sheet.appendRow([
         String(body.username || ''),
         String(body.name || ''),
