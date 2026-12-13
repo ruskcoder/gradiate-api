@@ -35,3 +35,11 @@ Notes:
 
 _Documentation in progress_
 
+
+## License
+
+Copyright (C) ruskcoder and contributors.
+
+Licensed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). If you distribute this code or a work based on it, you must release the complete source of that work under the same license. If you modify it and let people use it over a network, you must offer those users the complete source of your version.
+
+Versions published before this change were released under the Apache License 2.0.
