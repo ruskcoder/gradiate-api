@@ -121,6 +121,9 @@ function colorFromStyle(style) {
   return m ? m[1].trim().toLowerCase() : '';
 }
 
+/** An arrival/dismissal time line, e.g. "8:51:00 AM". */
+const TIME_LINE = /^\d{1,2}:\d{2}(?::\d{2})?(?:\s*[AP]\.?M\.?)?$/i;
+
 function extractAttendanceData($) {
   const events = {};
   const colorKey = {};
@@ -144,7 +147,11 @@ function extractAttendanceData($) {
     const title = $(this).attr('title');
     // HAC separates tooltip lines with \r (&#13;), \n, or both; splitting on \n
     // alone left absence days as one unparseable line and they vanished.
-    const lines = title ? title.split(/\r\n|\r|\n/).map((l) => l.trim()).filter((l) => l) : [];
+    // Late/early codes add a time line after the event ("2", "Late", "8:51:00 AM"),
+    // which has to go or every pair after it shifts by one.
+    const lines = title
+      ? title.split(/\r\n|\r|\n/).map((l) => l.trim()).filter((l) => l && !TIME_LINE.test(l))
+      : [];
     const eventMap = {};
     // Lines come as "<period>", "<event>" pairs; a lone trailing line is an
     // event with no period listed.
