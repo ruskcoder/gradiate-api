@@ -177,7 +177,9 @@ async function send(session, method, url, data, config = {}) {
   }
   let body = serializeBody(data, headers);
   const maxRedirects = config.maxRedirects ?? MAX_REDIRECTS;
-  const validateStatus = config.validateStatus === undefined ? okStatus : config.validateStatus;
+  // A session can carry its own rule (token APIs read error bodies themselves).
+  const fallbackStatus = session.defaults.validateStatus ?? okStatus;
+  const validateStatus = config.validateStatus === undefined ? fallbackStatus : config.validateStatus;
 
   let current = new URL(url);
   let verb = method;

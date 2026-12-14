@@ -19,12 +19,13 @@ import { createTiming } from './core/timing.js';
 import hac from './hac/index.js';
 import skywardLegacy from './skyward-legacy/index.js';
 import powerschool from './powerschool/index.js';
+import canvas from './canvas/index.js';
 import { addDemoRoutes } from './demo/index.js';
 import { parseFeedback, submitFeedback } from './feedback.js';
 
 // Every platform is a registry object; core turns it into routes under its
 // declared mount. Add a platform by importing it and pushing it here.
-const platforms = [hac, skywardLegacy, powerschool];
+const platforms = [hac, skywardLegacy, powerschool, canvas];
 
 const router = new Router();
 for (const platform of platforms) createPlatformRoutes(platform, router);
