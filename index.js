@@ -77,7 +77,7 @@ const STATS_HEADERS = { 'Cache-Control': 'public, max-age=30, stale-while-revali
 let statsCache = { at: 0, body: null };
 
 async function loadStats() {
-  // `school_stats()` groups `users` in the database (see sql/school_stats.sql),
+  // `school_stats()` groups `users` + `mobile-users` in the database (see sql/school_stats.sql),
   // so the counts are always live and only ~one row per school comes back.
   const data = await db.rpc('school_stats');
   const schools = data

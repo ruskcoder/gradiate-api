@@ -18,7 +18,7 @@ import { env } from './env.js';
 import { createSession, createSuccessResponse } from './session.js';
 import { authenticate } from './auth/index.js';
 import { applyGradeOverrides } from './testOverrides.js';
-import { recordLogin } from '../users.js';
+import { recordLogin, MOBILE_USERS_TABLE } from '../users.js';
 import { HTTP_STATUS, AuthenticationError } from './errors.js';
 
 // The routes whose payloads carry class averages, and so can be faked for the
@@ -44,18 +44,21 @@ const ROUTE_TABLE = [
 ];
 
 /**
- * Record the login in `users` and stamp `username` + `firstLoggedIn` onto the
+ * Record the login in `users` (or `mobile-users` for the mobile app) and stamp `username` + `firstLoggedIn` onto the
  * info payload. Bookkeeping only — a Supabase hiccup must not cost the user
  * their info, and an unresolved username is never written.
  */
-async function withLoginRecord(data, username, waitUntil) {
+async function withLoginRecord(data, username, waitUntil, client) {
   let firstLoggedIn = null;
   // A token login carries no username; the platform's own info payload names it.
   const known = username && username !== 'unknown' ? username : data?.username;
   const key = String(known || '').toLowerCase();
   if (key && key !== 'unknown') {
+    // The mobile app tags its requests `client: "mobile"`; its sign-ins live in
+    // their own table, so `users` holds web sign-ins only.
+    const table = client === 'mobile' ? MOBILE_USERS_TABLE : undefined;
     try {
-      ({ firstLoggedIn } = await recordLogin(key, data?.school, data?.name, waitUntil));
+      ({ firstLoggedIn } = await recordLogin(key, data?.school, data?.name, waitUntil, table));
     } catch (error) {
       console.error('recordLogin failed:', error);
     }
@@ -226,7 +229,7 @@ function createPlatformRoutes(platform, router) {
         : data;
 
       // User bookkeeping, likewise done here so every platform records logins.
-      if (key === 'info') shaped = await withLoginRecord(shaped, auth.username, req.waitUntil);
+      if (key === 'info') shaped = await withLoginRecord(shaped, auth.username, req.waitUntil, req.body?.client);
 
       const base = auth.session.baseSession || auth.session;
       progressTracker.complete(createSuccessResponse(shaped, base));
