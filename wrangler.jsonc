@@ -22,9 +22,11 @@
 
   // Per-IP limits, approximate and counted per Cloudflare location. If your
   // plan rejects this block on deploy, delete it: the code allows every
-  // request when the bindings are missing.
+  // request when the bindings are missing. The general limit is high because a
+  // whole school's Wi-Fi, or a carrier's NAT, can put many students behind one
+  // IP; at 120 they ran into "Too many requests" during normal use.
   "ratelimits": [
-    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 600, "period": 60 } },
     { "name": "STRICT_RATE_LIMITER", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } }
   ],
 
